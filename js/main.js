@@ -58,7 +58,7 @@
     .from('.hero-eyebrow', { opacity: 0, y: 14, duration: 0.7 }, 0.4)
     .from('.hero-sub', { opacity: 0, y: 18, duration: 0.8 }, 0.75)
     .from('.hero-ctas', { opacity: 0, y: 18, duration: 0.8 }, 0.9)
-    .from('.float-card', { opacity: 0, y: 60, scale: 0.92, duration: 1.2, stagger: 0.1 }, 0.55)
+    .from('.float-cut', { opacity: 0, y: 60, scale: 0.92, duration: 1.2, stagger: 0.1 }, 0.55)
     .from('.scroll-cue', { opacity: 0, duration: 0.9 }, 1.4);
 
   const stitchPath = $('#stitchPath');
@@ -68,7 +68,7 @@
   /* restore the stitch texture once drawn */
   heroIn.set(stitchPath, { strokeDasharray: '14 10', strokeDashoffset: 0 });
 
-  $$('.float-card').forEach((card, i) => {
+  $$('.float-cut').forEach((card, i) => {
     gsap.to(card, {
       y: () => (i % 2 ? -140 : -220) * (1 + i * 0.12),
       ease: 'none',
@@ -94,22 +94,52 @@
     } catch (e) { /* shape without length support: leave visible */ }
   });
 
-  /* hanging positions on the rail (offsets from the dressed position) */
+  /* GSAP absorbs each group's base translate(450,80) as its x/y, so every
+     position here is absolute in the 1200x780 viewBox. BX/BY = dressed. */
+  const BX = 450, BY = 80;
   const HANG = {
-    '#g-tee':   { x: -330, y: -92,  rotation: -5, scale: 0.62 },
-    '#g-trews': { x: -150, y: -296, rotation: 4,  scale: 0.6 },
-    '#g-puffer':{ x: 40,   y: -104, rotation: -4, scale: 0.62 },
-    '#g-coat':  { x: 230,  y: -140, rotation: 5,  scale: 0.6 },
-    '#g-plaid': { x: 400,  y: -94,  rotation: -6, scale: 0.62 },
+    '#g-tee':   { x: 130, y: -53,  rotation: -4, scale: 0.62 },
+    '#g-trews': { x: 310, y: -246, rotation: 3,  scale: 0.6 },
+    '#g-puffer':{ x: 500, y: -64,  rotation: -3, scale: 0.62 },
+    '#g-coat':  { x: 690, y: -72,  rotation: 4,  scale: 0.6 },
+    '#g-plaid': { x: 860, y: -53,  rotation: -5, scale: 0.62 },
   };
   Object.entries(HANG).forEach(([sel, pose]) => {
-    gsap.set(sel, { ...pose, transformOrigin: '50% 20%', opacity: 1, svgOrigin: false });
+    gsap.set(sel, { ...pose, transformOrigin: '50% 50%', opacity: 1 });
   });
-  gsap.set(['#g-shoe-l', '#g-shoe-r'], { y: 320, opacity: 0 });
-  gsap.set('#g-bag', { x: 460, y: -80, rotation: 30, opacity: 0, transformOrigin: '70% 10%' });
+  const DRESSED = { x: BX, y: BY, rotation: 0, scale: 1 };
+  gsap.set(['#g-shoe-l', '#g-shoe-r'], { x: BX, y: BY + 340, opacity: 0 });
+  gsap.set('#g-bag', { x: BX + 470, y: BY - 120, rotation: 30, opacity: 0, transformOrigin: '70% 10%' });
   gsap.set('#hangers', { opacity: 1 });
   gsap.set(['#hangers g'], { opacity: 0, y: -18 });
   gsap.set('#rail', { opacity: 0, y: -20 });
+
+  /* photo cutouts live in stage pixels; base position = the spot they occupy
+     before/after their timeline offsets. Sized in viewBox user units. */
+  const stageEl = $('#dressStage');
+  const svgEl = $('#dressSvg');
+  const CUTS = [
+    { el: $('#rejTee'),     ux: 708,  uy: 146, uw: 132, uh: 153 }, /* hanging, slot 3 */
+    { el: $('#rejBoot'),    ux: 1010, uy: 2,   uw: 170, uh: 89 },  /* perched on the rail */
+    { el: $('#beanieDrop'), ux: 600,  uy: 97,  uw: 86,  uh: 84 },  /* final: on the head */
+  ];
+  const uScale = () => svgEl.getBoundingClientRect().height / 780;
+  function placeCuts() {
+    const r = svgEl.getBoundingClientRect();
+    const sr = stageEl.getBoundingClientRect();
+    const s = r.height / 780;
+    CUTS.forEach(({ el, ux, uy, uw, uh }) => {
+      el.style.width = uw * s + 'px';
+      el.style.left = r.left - sr.left + (ux - uw / 2) * s + 'px';
+      el.style.top = r.top - sr.top + (uy - uh / 2) * s + 'px';
+    });
+  }
+  placeCuts();
+  window.addEventListener('resize', placeCuts);
+
+  const s0 = uScale();
+  /* the beanie waits perched at the left end of the rail */
+  gsap.set('#beanieDrop', { x: -432 * s0, y: -86 * s0, rotation: -10 });
 
   const dress = gsap.timeline({
     defaults: { ease: 'power2.inOut' },
@@ -130,45 +160,48 @@
     .to(strokes, { strokeDashoffset: 0, duration: 6, stagger: 0.28, ease: 'power1.inOut' }, 0)
     .to('#rail', { opacity: 1, y: 0, duration: 1.5 }, 0.5)
     .to('#hangers g', { opacity: 1, y: 0, duration: 1, stagger: 0.16 }, 1)
-    .to('.stage-head', { opacity: 0, y: -40, duration: 2 }, 5)
+    .to(['#rejTee', '#rejBoot', '#beanieDrop'], { opacity: 1, duration: 1.4, stagger: 0.3 }, 1.4)
+    .to('#act-dress .stage-head', { opacity: 0, y: -40, duration: 2 }, 5)
 
     /* the morning briefing */
     .fromTo('#weatherChip', { opacity: 0, scale: 0.6, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 1.2, ease: 'back.out(2)' }, 6)
     .fromTo('#cap1', { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 1.6 }, 7)
 
     /* tee */
-    .to('#g-tee', { x: 0, y: 0, rotation: 0, scale: 1, duration: 3.4, ...land }, 8.5)
+    .to('#g-tee', { ...DRESSED, duration: 3.4, ...land }, 8.5)
     .to('#hang-tee', { opacity: 0, duration: 0.8 }, 8.9)
 
     /* trousers */
-    .to('#g-trews', { x: 0, y: 0, rotation: 0, scale: 1, duration: 3.4, ...land }, 11.5)
+    .to('#g-trews', { ...DRESSED, duration: 3.4, ...land }, 11.5)
     .to('#hang-trews', { opacity: 0, duration: 0.8 }, 11.9)
 
-    /* the puffer makes its case… and is denied */
-    .to('#g-puffer', { x: 18, y: -20, scale: 0.78, rotation: 2, duration: 1.6 }, 14.6)
-    .to('#g-puffer', { rotation: -3, duration: 0.35, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 16.2)
+    /* the striped tee makes its case… and is denied */
+    .to('#rejTee', { x: -22 * s0, y: 30 * s0, scale: 1.05, rotation: 3, duration: 1.6 }, 14.6)
+    .to('#rejTee', { rotation: -4, duration: 0.35, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 16.2)
     .fromTo('#rejPufferTag', { opacity: 0, scale: 0.7, y: 14 }, { opacity: 1, scale: 1, y: 0, duration: 0.9, ease: 'back.out(2)' }, 16.2)
-    .to('#g-puffer', { x: -760, y: 60, rotation: -38, opacity: 0, duration: 2.2, ease: 'power2.in' }, 17.6)
+    .to('#rejTee', { x: -1150, y: 300, rotation: -40, duration: 2.2, ease: 'power2.in' }, 17.6)
     .to('#hang-puffer', { opacity: 0, duration: 0.6 }, 17.8)
     .to('#rejPufferTag', { opacity: 0, y: -14, duration: 1 }, 19.4)
 
     /* the camel coat */
     .to('#cap1', { opacity: 0, y: -20, duration: 1.2 }, 19.5)
-    .to('#g-coat', { x: 0, y: 0, rotation: 0, scale: 1, duration: 3.6, ...land }, 20.2)
+    .to('#g-coat', { ...DRESSED, duration: 3.6, ...land }, 20.2)
     .to('#hang-coat', { opacity: 0, duration: 0.8 }, 20.6)
     .fromTo('#cap2', { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 1.6 }, 21.5)
 
-    /* the plaid shirt never stood a chance */
-    .to('#g-plaid', { rotation: 5, duration: 0.4, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 24)
+    /* the suede boot never stood a chance */
+    .to('#rejBoot', { rotation: 7, duration: 0.4, yoyo: true, repeat: 3, ease: 'sine.inOut', transformOrigin: '50% 85%' }, 24)
     .fromTo('#rejPlaidTag', { opacity: 0, scale: 0.7, y: 14 }, { opacity: 1, scale: 1, y: 0, duration: 0.9, ease: 'back.out(2)' }, 24.2)
-    .to('#g-plaid', { y: 720, rotation: 24, opacity: 0, duration: 2, ease: 'power2.in' }, 25.4)
-    .to('#hang-plaid', { opacity: 0, duration: 0.6 }, 25.6)
+    .to('#rejBoot', { y: 1300, rotation: 32, duration: 2, ease: 'power2.in' }, 25.4)
     .to('#rejPlaidTag', { opacity: 0, y: -14, duration: 1 }, 27)
 
     /* sneakers, then the crimson crossbody */
-    .to('#g-shoe-l', { y: 0, opacity: 1, duration: 2.2, ease: 'back.out(1.7)' }, 27.5)
-    .to('#g-shoe-r', { y: 0, opacity: 1, duration: 2.2, ease: 'back.out(1.7)' }, 28.1)
-    .to('#g-bag', { x: 0, y: 0, rotation: 0, opacity: 1, duration: 2.8, ease: 'back.out(1.3)' }, 29.5)
+    .to('#g-shoe-l', { x: BX - 7, y: BY, opacity: 1, duration: 2.2, ease: 'back.out(1.7)' }, 27.5)
+    .to('#g-shoe-r', { x: BX + 7, y: BY, opacity: 1, duration: 2.2, ease: 'back.out(1.7)' }, 28.1)
+    .to('#g-bag', { x: BX, y: BY, rotation: 0, opacity: 1, duration: 2.8, ease: 'back.out(1.3)' }, 29.5)
+
+    /* the beanie hops off the rail onto the head */
+    .to('#beanieDrop', { x: 0, y: 0, rotation: -4, duration: 2.4, ease: 'back.out(1.5)' }, 30.6)
 
     /* the verdict */
     .to('#rail', { opacity: 0, y: -20, duration: 1.4 }, 31)
