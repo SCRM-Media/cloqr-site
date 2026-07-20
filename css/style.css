@@ -181,12 +181,14 @@ em { font-style: italic; }
 .hero-ctas { display: flex; gap: 14px; justify-content: center; margin-top: 38px; flex-wrap: wrap; }
 
 .hero-cards { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.float-wrap { position: absolute; }
 .float-cut {
-  position: absolute; width: clamp(130px, 15vw, 250px); height: auto;
+  display: block; width: clamp(130px, 15vw, 250px); height: auto;
   filter: drop-shadow(0 26px 34px rgba(0, 0, 0, 0.55)) brightness(0.88) saturate(0.94);
 }
 .fc-1 { top: 13%; left: 7%; rotate: -12deg; }
-.fc-2 { top: 60%; left: 11%; rotate: 8deg; width: clamp(100px, 11vw, 180px); }
+.fc-2 { top: 60%; left: 11%; rotate: 8deg; }
+.fc-2 .float-cut { width: clamp(100px, 11vw, 180px); }
 .fc-3 { top: 13%; right: 7%; rotate: 9deg; }
 .fc-4 { top: 64%; right: 10%; rotate: -8deg; }
 
@@ -362,7 +364,7 @@ html.reduced .closet-cut { display: none; }
 .chat { max-width: 480px; margin: 60px auto 0; display: flex; flex-direction: column; gap: 14px; }
 .bubble {
   padding: 14px 19px; border-radius: 20px; font-size: 16px; line-height: 1.45;
-  max-width: 82%; text-align: left; opacity: 0; transform: translateY(24px) scale(0.94);
+  max-width: 82%; text-align: left;
 }
 .b-user { align-self: flex-end; background: var(--accent); color: #fdf2f3; border-bottom-right-radius: 6px; }
 .b-ai { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--hairline); border-bottom-left-radius: 6px; color: var(--ink); }
@@ -394,6 +396,7 @@ html.reduced .closet-cut { display: none; }
   width: min(320px, 76vw); outline: none; transition: border-color 0.15s ease;
 }
 .join-input:focus { border-color: var(--accent); }
+.join-input:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
 .join-done { display: none; margin-top: 26px; color: var(--reward); font-weight: 620; }
 .finale.joined .join-form { display: none; }
 .finale.joined .join-done { display: block; }
@@ -404,9 +407,13 @@ html.reduced .closet-cut { display: none; }
   color: var(--faint); font-size: 13.5px;
 }
 
-/* ---- reveals ------------------------------------------------------------- */
-.reveal { opacity: 0; transform: translateY(30px); }
-html.no-js .reveal, html.reduced .reveal { opacity: 1; transform: none; }
+/* ---- reveals ------------------------------------------------------------
+   .reveal and .bubble ship visible; the script hides them at init just
+   before wiring their entrance — so no-JS / failed-JS never blanks content. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
 
 /* ---- responsive ---------------------------------------------------------- */
 @media (max-width: 900px) {
@@ -438,7 +445,7 @@ html.reduced .act-dress, html.reduced .act-upload { height: auto; }
 html.reduced .stage { height: auto; min-height: 0; padding: 120px 20px 80px; text-align: center; }
 html.reduced .stage-head { position: static; }
 html.reduced .dress-svg { position: relative; left: auto; bottom: auto; transform: none; margin: 44px auto 0; display: block; height: min(80vh, 118vw); }
-html.reduced .weather-chip { position: static; opacity: 1; margin-top: 30px; }
+html.reduced .weather-chip { position: static; opacity: 1; margin-top: 30px; transform: none; }
 html.reduced .stamp { position: static; display: inline-flex; opacity: 1; rotate: -3deg; margin-top: 34px; }
 html.reduced .scan-grid { position: static; transform: none; margin: 52px auto 0; }
 html.reduced .scan-tag { clip-path: none; }

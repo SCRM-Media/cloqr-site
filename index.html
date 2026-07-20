@@ -7,8 +7,15 @@
   <meta name="description" content="CLOQR digitises your whole wardrobe with AI and dresses you every morning at 7am. Earn Threads for every item you upload. Sydney first." />
   <meta property="og:title" content="CLOQR — the operating system for fashion ownership" />
   <meta property="og:description" content="Your whole wardrobe, catalogued by AI. A free outfit every morning. Never ask “what do I wear?” again." />
-  <meta property="og:image" content="img/hero.jpg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://cloqr-site.vercel.app/" />
+  <meta property="og:image" content="https://cloqr-site.vercel.app/img/hero.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://cloqr-site.vercel.app/img/hero.jpg" />
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
+  <link rel="preload" href="fonts/fraunces-var-italic.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/hanken-var.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
@@ -40,10 +47,10 @@
     <!-- ============================ HERO ============================ -->
     <section class="hero" id="hero">
       <div class="hero-cards" aria-hidden="true">
-        <img class="float-cut fc-1" src="img/cut/beanie.webp" alt="" />
-        <img class="float-cut fc-2" src="img/cut/espadrilles.webp" alt="" />
-        <img class="float-cut fc-3" src="img/cut/sneakers.webp" alt="" />
-        <img class="float-cut fc-4" src="img/cut/boot.webp" alt="" />
+        <div class="float-wrap fc-1"><img class="float-cut" src="img/cut/beanie.webp" alt="" /></div>
+        <div class="float-wrap fc-2"><img class="float-cut" src="img/cut/espadrilles.webp" alt="" /></div>
+        <div class="float-wrap fc-3"><img class="float-cut" src="img/cut/sneakers.webp" alt="" /></div>
+        <div class="float-wrap fc-4"><img class="float-cut" src="img/cut/boot.webp" alt="" /></div>
       </div>
 
       <div class="hero-inner">
@@ -98,8 +105,8 @@
         <img class="closet-cut" id="beanieDrop" src="img/cut/beanie.webp" alt="" />
 
         <!-- reject tags -->
-        <div class="reject-tag" id="rejPufferTag">loud for a Tuesday</div>
-        <div class="reject-tag" id="rejPlaidTag">suede + rain — hard no</div>
+        <div class="reject-tag" id="rejTeeTag">loud for a Tuesday</div>
+        <div class="reject-tag" id="rejBootTag">suede + rain — hard no</div>
 
         <!-- today's look stamp -->
         <div class="stamp" id="lookStamp">
@@ -263,32 +270,32 @@
 
         <div class="scan-grid" id="scanGrid">
           <figure class="scan-card" data-tag="wool overshirt · rust check">
-            <img src="img/hero.jpg" alt="Wool overshirt on a hanger" />
+            <img loading="lazy" decoding="async" src="img/hero.jpg" alt="Wool overshirt on a hanger" />
             <figcaption class="scan-tag">wool overshirt · rust check</figcaption>
             <span class="scan-flash"></span><span class="mint-chip">+5 ⌾</span>
           </figure>
           <figure class="scan-card" data-tag="selvedge denim · indigo">
-            <img src="img/look-1.jpg" alt="Folded denim" />
+            <img loading="lazy" decoding="async" src="img/look-1.jpg" alt="Folded denim" />
             <figcaption class="scan-tag">selvedge denim · indigo</figcaption>
             <span class="scan-flash"></span><span class="mint-chip">+5 ⌾</span>
           </figure>
           <figure class="scan-card" data-tag="merino crew · charcoal">
-            <img src="img/look-2.jpg" alt="Merino knit flat lay" />
+            <img loading="lazy" decoding="async" src="img/look-2.jpg" alt="Merino knit flat lay" />
             <figcaption class="scan-tag">merino crew · charcoal</figcaption>
             <span class="scan-flash"></span><span class="mint-chip">+5 ⌾</span>
           </figure>
           <figure class="scan-card" data-tag="cotton chino · steel blue">
-            <img src="img/look-3.jpg" alt="Chinos and sneakers" />
+            <img loading="lazy" decoding="async" src="img/look-3.jpg" alt="Chinos and sneakers" />
             <figcaption class="scan-tag">cotton chino · steel blue</figcaption>
             <span class="scan-flash"></span><span class="mint-chip">+5 ⌾</span>
           </figure>
           <figure class="scan-card" data-tag="leather boot · espresso">
-            <img src="img/look-4.jpg" alt="Leather boots" />
+            <img loading="lazy" decoding="async" src="img/look-4.jpg" alt="Leather boots" />
             <figcaption class="scan-tag">leather boot · espresso</figcaption>
             <span class="scan-flash"></span><span class="mint-chip">+5 ⌾</span>
           </figure>
           <figure class="scan-card" data-tag="linen shirt · ecru">
-            <img src="img/look-6.jpg" alt="Linen shirt" />
+            <img loading="lazy" decoding="async" src="img/look-6.jpg" alt="Linen shirt" />
             <figcaption class="scan-tag">linen shirt · ecru</figcaption>
             <span class="scan-flash"></span><span class="mint-chip">+5 ⌾</span>
           </figure>
@@ -308,12 +315,12 @@
         <div class="wallet reveal">
           <div class="wallet-head">
             <span class="eyebrow">Your balance</span>
-            <span class="wallet-num nums"><span id="walletNum">0</span> ⌾</span>
+            <span class="wallet-num nums"><span id="walletNum">1,235</span> <span aria-hidden="true">⌾</span><span class="sr-only">Threads</span></span>
           </div>
           <ul class="spend-list">
-            <li class="spend-row"><span class="sr-name">AI try-on — see it on <em>you</em></span><span class="sr-cost nums">40 ⌾</span></li>
-            <li class="spend-row"><span class="sr-name">Stylist chat, per message</span><span class="sr-cost nums">5 ⌾</span></li>
-            <li class="spend-row"><span class="sr-name">A fresh look for today</span><span class="sr-cost nums">8 ⌾</span></li>
+            <li class="spend-row"><span class="sr-name">AI try-on — see it on <em>you</em></span><span class="sr-cost nums">40 <span aria-hidden="true">⌾</span><span class="sr-only">Threads</span></span></li>
+            <li class="spend-row"><span class="sr-name">Stylist chat, per message</span><span class="sr-cost nums">5 <span aria-hidden="true">⌾</span><span class="sr-only">Threads</span></span></li>
+            <li class="spend-row"><span class="sr-name">A fresh look for today</span><span class="sr-cost nums">8 <span aria-hidden="true">⌾</span><span class="sr-only">Threads</span></span></li>
             <li class="spend-row sr-free"><span class="sr-name">The 7am daily outfit</span><span class="sr-cost">always free</span></li>
           </ul>
         </div>
@@ -348,11 +355,11 @@
       <div class="finale-inner">
         <h2 class="finale-h"><span class="fw">Wake</span> <span class="fw">up</span> <span class="fw"><em>already</em></span> <span class="fw"><em>dressed.</em></span></h2>
         <p class="finale-sub">Sydney first. Your wardrobe will thank you.</p>
-        <form class="join-form" id="joinForm" autocomplete="email">
-          <input class="join-input" type="email" required placeholder="you@example.com" aria-label="Email address" />
+        <form class="join-form" id="joinForm">
+          <input class="join-input" type="email" name="email" autocomplete="email" required placeholder="you@example.com" aria-label="Email address" />
           <button class="btn btn-accent" type="submit">Join the waitlist</button>
         </form>
-        <p class="join-done" id="joinDone">Stitched in. We’ll be in touch. ⌾</p>
+        <p class="join-done" id="joinDone" role="status" tabindex="-1">Stitched in. We’ll be in touch. <span aria-hidden="true">⌾</span></p>
       </div>
 
       <footer class="footer">

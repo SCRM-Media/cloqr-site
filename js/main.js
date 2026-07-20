@@ -1,5 +1,7 @@
 /* CLOQR marketing site — scroll direction by GSAP ScrollTrigger, glide by Lenis.
-   Scrubbed timelines narrate; discrete pops celebrate. Everything transforms/opacity. */
+   Scrubbed timelines narrate; discrete pops celebrate. Everything transforms/opacity.
+   Content ships visible: this script hides elements only just before animating them,
+   so no-JS, failed-JS, and reduced-motion all degrade to a complete static page. */
 
 (() => {
   const doc = document.documentElement;
@@ -12,14 +14,26 @@
   joinForm.addEventListener('submit', (e) => {
     e.preventDefault();
     $('#join').classList.add('joined');
+    const done = $('#joinDone');
+    done.focus({ preventScroll: true });
   });
 
-  if (reduced || !window.gsap) {
+  if (reduced || !window.gsap || !window.ScrollTrigger || !window.Lenis) {
     doc.classList.add('reduced');
     return;
   }
 
+  try {
+    init();
+  } catch (err) {
+    /* any init failure degrades to the complete static page */
+    doc.classList.add('reduced');
+    throw err;
+  }
+
+  function init() {
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
 
   /* ---- smooth scroll ---------------------------------------------------- */
   const lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
@@ -29,9 +43,13 @@
 
   $$('a[href^="#"]').forEach((a) => {
     a.addEventListener('click', (e) => {
-      const target = $(a.getAttribute('href'));
+      const href = a.getAttribute('href');
+      const target = $(href);
       if (!target) return;
       e.preventDefault();
+      history.pushState(null, '', href);
+      target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
       lenis.scrollTo(target, { duration: 1.6 });
     });
   });
@@ -51,7 +69,9 @@
     },
   });
 
-  /* ---- hero: entrance + parallax ---------------------------------------- */
+  /* ---- hero: entrance + parallax -----------------------------------------
+     one owner per channel: entrance + idle bob animate the .float-cut <img>,
+     the scroll parallax animates its .float-wrap wrapper. */
   const heroIn = gsap.timeline({ defaults: { ease: 'power3.out' } });
   heroIn
     .from('.ht-word', { yPercent: 118, duration: 1.1, stagger: 0.09 }, 0.15)
@@ -59,7 +79,13 @@
     .from('.hero-sub', { opacity: 0, y: 18, duration: 0.8 }, 0.75)
     .from('.hero-ctas', { opacity: 0, y: 18, duration: 0.8 }, 0.9)
     .from('.float-cut', { opacity: 0, y: 60, scale: 0.92, duration: 1.2, stagger: 0.1 }, 0.55)
-    .from('.scroll-cue', { opacity: 0, duration: 0.9 }, 1.4);
+    .from('.scroll-cue', { opacity: 0, duration: 0.9 }, 1.4)
+    /* idle bob starts only after the entrance has fully landed at y:0 */
+    .call(() => {
+      $$('.float-cut').forEach((card, i) => {
+        gsap.to(card, { y: '+=14', duration: 3 + i * 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      });
+    }, null, 2.2);
 
   const stitchPath = $('#stitchPath');
   const spLen = stitchPath.getTotalLength();
@@ -68,13 +94,12 @@
   /* restore the stitch texture once drawn */
   heroIn.set(stitchPath, { strokeDasharray: '14 10', strokeDashoffset: 0 });
 
-  $$('.float-cut').forEach((card, i) => {
-    gsap.to(card, {
+  $$('.float-wrap').forEach((wrap, i) => {
+    gsap.to(wrap, {
       y: () => (i % 2 ? -140 : -220) * (1 + i * 0.12),
       ease: 'none',
-      scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 0.6 },
+      scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true },
     });
-    gsap.to(card, { y: '+=14', duration: 3 + i * 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
   });
   gsap.to('.hero-inner', {
     yPercent: -14, opacity: 0.25, ease: 'none',
@@ -95,14 +120,13 @@
   });
 
   /* GSAP absorbs each group's base translate(450,80) as its x/y, so every
-     position here is absolute in the 1200x780 viewBox. BX/BY = dressed. */
+     position here is absolute in the 1200x780 viewBox. BX/BY = dressed.
+     SVG-space garments scale with the artwork automatically. */
   const BX = 450, BY = 80;
   const HANG = {
     '#g-tee':   { x: 130, y: -53,  rotation: -4, scale: 0.62 },
     '#g-trews': { x: 310, y: -246, rotation: 3,  scale: 0.6 },
-    '#g-puffer':{ x: 500, y: -64,  rotation: -3, scale: 0.62 },
     '#g-coat':  { x: 690, y: -72,  rotation: 4,  scale: 0.6 },
-    '#g-plaid': { x: 860, y: -53,  rotation: -5, scale: 0.62 },
   };
   Object.entries(HANG).forEach(([sel, pose]) => {
     gsap.set(sel, { ...pose, transformOrigin: '50% 50%', opacity: 1 });
@@ -124,6 +148,8 @@
     { el: $('#beanieDrop'), ux: 600,  uy: 97,  uw: 86,  uh: 84 },  /* final: on the head */
   ];
   const uScale = () => svgEl.getBoundingClientRect().height / 780;
+  const beaniePerch = () => ({ x: -432 * uScale(), y: -86 * uScale() });
+  let dress; /* assigned below; placeCuts guards on its progress */
   function placeCuts() {
     const r = svgEl.getBoundingClientRect();
     const sr = stageEl.getBoundingClientRect();
@@ -133,15 +159,15 @@
       el.style.left = r.left - sr.left + (ux - uw / 2) * s + 'px';
       el.style.top = r.top - sr.top + (uy - uh / 2) * s + 'px';
     });
+    /* keep the beanie's rail perch in scale until its landing beat plays */
+    if (!dress || dress.progress() < 0.8) {
+      gsap.set('#beanieDrop', { ...beaniePerch(), rotation: -10 });
+    }
   }
   placeCuts();
-  window.addEventListener('resize', placeCuts);
+  ScrollTrigger.addEventListener('refreshInit', placeCuts);
 
-  const s0 = uScale();
-  /* the beanie waits perched at the left end of the rail */
-  gsap.set('#beanieDrop', { x: -432 * s0, y: -86 * s0, rotation: -10 });
-
-  const dress = gsap.timeline({
+  dress = gsap.timeline({
     defaults: { ease: 'power2.inOut' },
     scrollTrigger: {
       trigger: '#act-dress',
@@ -150,6 +176,7 @@
       pin: '#dressStage',
       scrub: 0.8,
       anticipatePin: 1,
+      invalidateOnRefresh: true,
     },
   });
 
@@ -176,12 +203,12 @@
     .to('#hang-trews', { opacity: 0, duration: 0.8 }, 11.9)
 
     /* the striped tee makes its case… and is denied */
-    .to('#rejTee', { x: -22 * s0, y: 30 * s0, scale: 1.05, rotation: 3, duration: 1.6 }, 14.6)
+    .to('#rejTee', { x: () => -22 * uScale(), y: () => 30 * uScale(), scale: 1.05, rotation: 3, duration: 1.6 }, 14.6)
     .to('#rejTee', { rotation: -4, duration: 0.35, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 16.2)
-    .fromTo('#rejPufferTag', { opacity: 0, scale: 0.7, y: 14 }, { opacity: 1, scale: 1, y: 0, duration: 0.9, ease: 'back.out(2)' }, 16.2)
+    .fromTo('#rejTeeTag', { opacity: 0, scale: 0.7, y: 14 }, { opacity: 1, scale: 1, y: 0, duration: 0.9, ease: 'back.out(2)' }, 16.2)
     .to('#rejTee', { x: -1150, y: 300, rotation: -40, duration: 2.2, ease: 'power2.in' }, 17.6)
     .to('#hang-puffer', { opacity: 0, duration: 0.6 }, 17.8)
-    .to('#rejPufferTag', { opacity: 0, y: -14, duration: 1 }, 19.4)
+    .to('#rejTeeTag', { opacity: 0, y: -14, duration: 1 }, 19.4)
 
     /* the camel coat */
     .to('#cap1', { opacity: 0, y: -20, duration: 1.2 }, 19.5)
@@ -191,9 +218,9 @@
 
     /* the suede boot never stood a chance */
     .to('#rejBoot', { rotation: 7, duration: 0.4, yoyo: true, repeat: 3, ease: 'sine.inOut', transformOrigin: '50% 85%' }, 24)
-    .fromTo('#rejPlaidTag', { opacity: 0, scale: 0.7, y: 14 }, { opacity: 1, scale: 1, y: 0, duration: 0.9, ease: 'back.out(2)' }, 24.2)
+    .fromTo('#rejBootTag', { opacity: 0, scale: 0.7, y: 14 }, { opacity: 1, scale: 1, y: 0, duration: 0.9, ease: 'back.out(2)' }, 24.2)
     .to('#rejBoot', { y: 1300, rotation: 32, duration: 2, ease: 'power2.in' }, 25.4)
-    .to('#rejPlaidTag', { opacity: 0, y: -14, duration: 1 }, 27)
+    .to('#rejBootTag', { opacity: 0, y: -14, duration: 1 }, 27)
 
     /* sneakers, then the crimson crossbody */
     .to('#g-shoe-l', { x: BX - 7, y: BY, opacity: 1, duration: 2.2, ease: 'back.out(1.7)' }, 27.5)
@@ -218,7 +245,7 @@
   /* =======================================================================
      ACT II — UPLOAD & MINT
      A scattered pile becomes a catalogue: the beam scans, tags typewrite,
-     Threads mint.
+     Threads mint. Rows reflect the cards actually visible at this breakpoint.
      ======================================================================= */
   const cards = $$('.scan-card');
   const grid = $('#scanGrid');
@@ -227,7 +254,8 @@
     { x: 340, y: -170, rotation: 16 },  { x: -360, y: 180, rotation: 11 },
     { x: 60, y: 260, rotation: -8 },    { x: 350, y: 200, rotation: -15 },
   ];
-  cards.forEach((c, i) => {
+  const liveCards = cards.filter((c) => getComputedStyle(c).display !== 'none');
+  liveCards.forEach((c, i) => {
     const s = SCATTER[i % SCATTER.length];
     gsap.set(c, { ...s, scale: 1.06, opacity: 0 });
     gsap.set($('.scan-tag', c), { clipPath: 'inset(0 100% 0 0)' });
@@ -235,7 +263,9 @@
 
   const mcNum = $('#mcNum');
   const mint = { v: 0 };
-  const scanned = { rows: [[0, 1, 2], [3, 4, 5]] };
+  const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  const rows = [];
+  for (let i = 0; i < liveCards.length; i += cols) rows.push(liveCards.slice(i, i + cols));
 
   const upload = gsap.timeline({
     defaults: { ease: 'power2.inOut' },
@@ -246,11 +276,12 @@
       pin: '#uploadStage',
       scrub: 0.8,
       anticipatePin: 1,
+      invalidateOnRefresh: true,
     },
   });
 
   upload
-    .to(cards, { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 4, stagger: 0.35, ease: 'power3.out' }, 0)
+    .to(liveCards, { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 4, stagger: 0.35, ease: 'power3.out' }, 0)
     .fromTo('#mintCounter', { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 1.4 }, 3)
 
     /* the beam makes one pass */
@@ -258,12 +289,13 @@
     .to('#scanBeam', { y: () => grid.offsetHeight - 60, duration: 8, ease: 'none' }, 8)
     .to('#scanBeam', { opacity: 0, y: '+=90', duration: 1.6 }, 16);
 
-  scanned.rows.forEach((row, r) => {
-    const t = 8 + r * 4.6;
-    row.forEach((idx, k) => {
-      const card = cards[idx];
-      if (!card) return;
+  let seq = 0;
+  rows.forEach((row, r) => {
+    const t = 8 + r * (rows.length > 2 ? 3 : 4.6);
+    row.forEach((card, k) => {
       const at = t + k * 0.5;
+      seq += 1;
+      const target = seq * 5;
       upload
         .to($('.scan-flash', card), { opacity: 1, duration: 0.3 }, at)
         .to($('.scan-flash', card), { opacity: 0, duration: 0.9 }, at + 0.35)
@@ -273,22 +305,24 @@
           { opacity: 1, scale: 1, y: 0, duration: 0.8, ease: 'back.out(2.4)' }, at + 0.7)
         .to($('.mint-chip', card), { opacity: 0, y: -26, duration: 1.2, ease: 'power1.in' }, at + 2.4)
         .to(mint, {
-          v: `+=5`, duration: 0.6, ease: 'none',
+          v: target, duration: 0.45, ease: 'none',
           onUpdate: () => { mcNum.textContent = Math.round(mint.v); },
         }, at + 0.8);
     });
   });
 
   upload
-    .to(cards, { opacity: 0, scale: 0.92, y: -30, duration: 3, stagger: 0.15 }, 19)
+    .to(liveCards, { opacity: 0, scale: 0.92, y: -30, duration: 3, stagger: 0.15 }, 19)
     .to('.act-upload .stage-head', { opacity: 0, y: -40, duration: 2.5 }, 19)
     .fromTo('#uploadOutro', { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 3, ease: 'power3.out' }, 21.5)
     .to({}, { duration: 2 });
 
   /* =======================================================================
      ACT III + IV — reveals, the wallet roll, the chat
+     (hidden here at init, never in the stylesheet)
      ======================================================================= */
   $$('.reveal').forEach((el) => {
+    gsap.set(el, { opacity: 0, y: 30 });
     gsap.to(el, {
       opacity: 1, y: 0, duration: 1.1, ease: 'power3.out',
       scrollTrigger: { trigger: el, start: 'top 82%' },
@@ -296,6 +330,7 @@
   });
 
   const walletNum = $('#walletNum');
+  walletNum.textContent = '0';
   const wallet = { v: 0 };
   ScrollTrigger.create({
     trigger: '.wallet',
@@ -311,6 +346,7 @@
   });
 
   $$('.bubble').forEach((b, i) => {
+    gsap.set(b, { opacity: 0, y: 24, scale: 0.94 });
     gsap.to(b, {
       opacity: 1, y: 0, scale: 1, duration: 0.9, ease: 'back.out(1.6)',
       scrollTrigger: { trigger: '.chat', start: 'top 78%' },
@@ -334,4 +370,5 @@
   lenis.on('scroll', ({ velocity }) => {
     marquee.timeScale(gsap.utils.clamp(0.4, 5, 1 + Math.abs(velocity) * 0.06));
   });
+  }
 })();
